@@ -148,6 +148,15 @@ npx wrangler deploy        # prints https://xtxp-worker.<your-subdomain>.workers
 ```
 
 then point the muppets at it with `--server https://xtxp-worker.<your-subdomain>.workers.dev`
+
+## For a live demo
+
+`scripts/demo.sh` gives the edits names, so a demo doesn't need the node
+paths: `check` is a preflight, then `bg '#111827'`, `cross gold`, `x hotpink`,
+`spin 45`, `wide 16`, `add`, `orbit`, and `reset` puts the logo back. Each step
+prints the `xtxp-muppet edit` it runs. It uses the live Worker and the document
+`xtxp-logo`; `--local` uses `scripts/try-worker.sh`, `--ysweet` uses
+`scripts/try-it.sh --browser`, and `--doc` picks another document.
 and open `https://xtxp-worker.<your-subdomain>.workers.dev/d/logo/` in browsers.
 
 What the free plan means for it:
