@@ -20,7 +20,8 @@
 #   drop             removes everything added after the logo's own three parts
 #   tui              opens xtxp-tui on the document
 #   orbit            runs xtxp-orbit (Ctrl-C to stop; then `reset`)
-#   reset            puts every attribute the steps touch back, and drops extras
+#   reset            puts every attribute back to the seed's (also undoing
+#                    drags from the phone or xtxp-tui) and drops extras
 #
 #   --local          uses the Worker from scripts/try-worker.sh (127.0.0.1:8787)
 #                    instead of the live one
@@ -201,18 +202,38 @@ case "$STEP" in
         exec target/release/xtxp-orbit "$DOC" --server "$SERVER"
         ;;
     reset)
-        edit set-attr "$BG" fill "#3347ff" , \
-            set-attr "$CROSS" transform "$CROSS_TRANSFORM" , \
-            set-attr "$CROSS" stroke-width 9.9 , \
-            remove-attr "$CROSS" style , \
-            remove-attr "$LEFT" style , \
-            remove-attr "$LEFT" transform , \
-            remove-attr "$RIGHT" style , \
-            set-attr "$RIGHT" transform "translate(64 0)"
+        # Every attribute of every element back to the seed's, and the ones the
+        # steps, xtxp-orbit or the phone add (transforms from drags, styles,
+        # colours) removed, so it also undoes edits made outside this script.
+        ops=()
+        add_op() { [ ${#ops[@]} -gt 0 ] && ops+=(","); ops+=("$@"); }
+        clear_attrs() { local p=$1 a; shift; for a in "$@"; do add_op remove-attr "$p" "$a"; done; }
+        add_op set-attr "$BG" x -48
+        add_op set-attr "$BG" y -48
+        add_op set-attr "$BG" width 204
+        add_op set-attr "$BG" height 110
+        add_op set-attr "$BG" fill "#3347ff"
+        clear_attrs "$BG" transform style stroke opacity
+        add_op set-attr 2 fill none
+        add_op set-attr 2 stroke-width 6
+        clear_attrs 2 transform style stroke opacity
+        add_op set-attr "$CROSS" transform "$CROSS_TRANSFORM"
+        add_op set-attr "$CROSS" stroke-width 9.9
+        clear_attrs "$CROSS" style fill stroke opacity
+        add_op set-attr "$RIGHT" transform "translate(64 0)"
+        add_op set-attr 2/3 transform "translate(92 0)"
+        clear_attrs "$LEFT" transform style fill stroke stroke-width opacity
+        clear_attrs "$RIGHT" style fill stroke stroke-width opacity
+        clear_attrs 2/3 style fill stroke stroke-width opacity
+        for p in 2/1/0 2/1/1 2/1/2 2/2/0 2/2/1 2/2/2; do
+            clear_attrs "$p" transform style fill stroke stroke-width opacity
+        done
+        printf '\033[2m$ xtxp-muppet edit %s set-attr ... (%d ops: every attribute back to the seed'"'"'s)\033[0m\n' "$DOC" "$(( $(printf '%s\n' "${ops[@]}" | grep -cx ,) + 1 ))"
+        "$MUPPET" --server "$SERVER" edit "$DOC" "${ops[@]}" >/dev/null
         drop_extras >/dev/null
         ;;
     *)
-        sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
         [ -z "$STEP" ] && exit 0 || exit 2
         ;;
 esac

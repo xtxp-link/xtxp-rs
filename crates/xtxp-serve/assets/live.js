@@ -78,6 +78,9 @@
     if (document.startViewTransition) {
       const transition = document.startViewTransition(run);
       transition.updateCallbackDone.then(() => done(transition), () => done(null));
+      // A newer patch skips this one's animation; that isn't an error.
+      transition.ready.catch(() => {});
+      transition.finished.catch(() => {});
     } else {
       run();
       done(null);
